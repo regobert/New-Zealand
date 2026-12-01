@@ -898,15 +898,15 @@
       },
       {
         day: 3, date: 'Do 24 dec', isBaseStart: true, baseTag: 'Basis 1', isTopHike: false,
-        route: 'Christchurch → Kaikōura (walvissen kijken) → Blenheim',
-        driveTime: '4,5 uur netto',
-        hike: 'Om 07:00 vertrekken over de kustroute SH1. In Kaikōura walvissen kijken met Whale Watch Kaikoura (2,5 uur op zee, reken met inchecken 3,5 uur). Daarna lunch aan zee en eventueel even langs de zeerobben bij Point Kean, en door naar Ellena Court Motel in Blenheim (inchecken tot 19:00u).',
-        hikeStats: 'Boottocht 2,5 uur',
+        route: 'Christchurch → Kaikōura (walvissen 16:45) → Blenheim',
+        driveTime: '4,5 uur netto (laatste 2 uur ’s avonds)',
+        hike: 'Rustig vertrek uit Christchurch (rond 09:00) over de kustroute SH1. Doe onderweg of in Kaikōura de kerstboodschappen: op 25 december is bijna alles dicht en ’s avonds red je het niet meer. ’s Middags de Kaikōura Peninsula Walkway langs de zeerobbenkolonie bij Point Kean (2–3 uur) en vroeg eten. Om 16:15 inchecken bij Whale Watch, boot om 16:45 (2,5 uur op zee). Rond 20:15 door naar Blenheim (ca. 2 uur), aankomst bij Ellena Court Motel rond 22:00.',
+        hikeStats: 'Kustwandeling 2–3 uur + boottocht 2,5 uur',
         base: 'Basis 1: Blenheim',
         accommodation: 'Ellena Court Motel (Ref: 6557531399)',
         status: 'Bevestigd',
-        weatherAlt: 'Vaart de boot niet door wind of zeegang, dan krijg je je geld terug: wandel de Kaikōura Peninsula Walkway langs de zeerobbenkolonie en rijd door naar Blenheim.',
-        notes: 'Whale Watch: 30 min vóór vertrek inchecken bij Whaleway Station Road; inchecken sluit 5 min vóór vertrek. Neem iets tegen zeeziekte mee. • Booking.com #6557531399 • 56 Maxwell Road, 7201 Blenheim • Appartement met 1 slaapkamer (3 nachten, NZD 734,40 ter plekke).',
+        weatherAlt: 'Vaart de boot niet door wind of zeegang, dan krijg je je geld terug: rijd dan bij daglicht door naar Blenheim en wandel eventueel nog bij Ohau Point (zeerobben langs SH1).',
+        notes: 'Whale Watch: uiterlijk 16:15 inchecken bij Whaleway Station Road (sluit om 16:40). Late aankomst bij Ellena Court Motel (rond 22:00) is doorgegeven en betaald. Wissel voor de avondrit van bestuurder; neem iets tegen zeeziekte mee. • Booking.com #6557531399 • 56 Maxwell Road, 7201 Blenheim • Appartement met 1 slaapkamer (3 nachten, NZD 734,40 ter plekke).',
         lat: -41.5194, lng: 173.9544, mapsQuery: '56 Maxwell Road, Blenheim 7201, New Zealand'
       },
       {
@@ -1267,7 +1267,7 @@
         dayStart: 3,
         dayEnd: 5,
         address: '56 Maxwell Road, 7201 Blenheim, Nieuw-Zeeland',
-        notes: 'Check-in do 24 dec (14:00–19:00), check-out zo 27 dec (07:30–10:00). Totaalprijs: NZD 734,40 (betalen bij accommodatie).',
+        notes: 'Check-in do 24 dec: late aankomst rond 22:00 doorgegeven en betaald. Check-out zo 27 dec (07:30–10:00). Totaalprijs: NZD 734,40.',
         phone: '+64 3 577 8277',
         confirmed: true
       },
@@ -1298,16 +1298,17 @@
         id: 'bk-7',
         title: 'Whale Watch Kaikoura (walvissen kijken)',
         type: 'Excursie / Watertaxi',
-        ref: 'Nog boeken via whalewatch.co.nz',
+        ref: 'Nog invullen',
         dayStart: 3,
         dayEnd: 3,
         address: 'Whaleway Station Road, Kaikoura',
-        notes: 'Donderdag 24 december 2026 (kerstavond), 3 personen, vertrek rond 10:00–11:00.',
+        notes: 'Donderdag 24 december 2026 (kerstavond), 3 personen. Vertrek 16:45, inchecken uiterlijk 16:15 (sluit 16:40).',
+        cancelBy: '2026-12-22',
         terms: 'Kosteloos annuleren tot 48 uur vóór inchecken (volgens de FAQ van de aanbieder; controleer je bevestiging). Vaart de boot niet: geld terug. Geen walvis gezien: 80% terug. Te laat bij het inchecken: geen restitutie. Wijzigen via “Manage your booking” in de bevestigingsmail.',
         url: 'https://www.whalewatch.co.nz/',
         website: 'https://www.whalewatch.co.nz/',
         defaultCancelBy: '2026-12-22',
-        confirmed: false
+        confirmed: true
       },
       {
         id: 'bk-12',
@@ -1496,7 +1497,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-11-25 11:32';
+    const APP_VERSION = '2026-12-01 16:10';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -1789,6 +1790,12 @@
         if (Array.isArray(appState.travelers)) {
           const fixed = appState.travelers.map((n, i) => (n === 'Reiziger ' + (i + 1) ? ['Regobert', 'Pauline', 'Ruben'][i] : n));
           if (fixed.join('|') !== appState.travelers.join('|')) { appState.travelers = fixed; appState.updatedAt = Date.now(); saveLocalState(); }
+        }
+        // Walvistocht verplaatst naar 16:45: oude tekst in een al bewerkte boeking bijwerken.
+        const ww = (appState.bookings || []).find(b => b.id === 'bk-7');
+        if (ww && typeof ww.notes === 'string' && ww.notes.includes('vertrek rond 10:00–11:00')) {
+          ww.notes = ww.notes.replace('vertrek rond 10:00–11:00', 'vertrek 16:45, inchecken uiterlijk 16:15 (sluit 16:40)');
+          ww.editedAt = Date.now(); appState.updatedAt = Date.now(); saveLocalState();
         }
         // Eenmalig per toestel: oude pincodes opruimen. Daarna mag je zelf weer een pincode als notitie toevoegen.
         if (!localStorage.getItem(PIN_CLEANUP_KEY)) {
