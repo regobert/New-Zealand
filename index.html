@@ -1497,7 +1497,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-01 16:10';
+    const APP_VERSION = '2026-12-03 19:17';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -1677,75 +1677,107 @@
 
     const PIN_CLEANUP_KEY = 'nz_pin_cleanup_v1';
 
+    // Past wijzigingen in de standaardgegevens (dagen, paklijst, boekingen) toe op een stand.
+    // Elk onderdeel onthoudt op welke standaardversie het gebaseerd is (defHash). Zo kan dit veilig
+    // op elk toestel en na elke synchronisatie opnieuw draaien: het verandert alleen wat verouderd is,
+    // laat eigen invoer staan en verandert het wijzigingstijdstip (editedAt) niet. Daardoor wint een
+    // echte wijziging van een reisgenoot altijd van een app-update.
+    function applyDefaults(state, prev) {
+      let changed = false;
+      const deleted = asArr(state.deletedIds);
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+
+      INITIAL_DAYS.forEach(def => {
+        const idx = asArr(state.days).findIndex(d => d.day === def.day);
+        if (idx === -1) return;
+        const old = state.days[idx];
+        const cur = hashOf(def);
+        const base = old.defHash ?? prev?.days?.[def.day];
+        if (base === cur || base === undefined) {
+          if (old.defHash !== cur || old.defNotes !== (def.notes || '')) { old.defHash = cur; old.defNotes = def.notes || ''; changed = true; }
+          return;
+        }
+        const fresh = clone(def);
+        if (old.status === 'Bevestigd' && fresh.status !== 'Bevestigd') {
+          fresh.status = old.status;
+          fresh.accommodation = old.accommodation;
+          fresh.mapsQuery = old.mapsQuery;
+        }
+        const oldDefaultNotes = old.defNotes ?? prev?.dayNotes?.[def.day];
+        if (typeof old.notes === 'string' && old.notes !== oldDefaultNotes) {
+          if (typeof oldDefaultNotes === 'string' && oldDefaultNotes && old.notes.startsWith(oldDefaultNotes)) fresh.notes += old.notes.slice(oldDefaultNotes.length);
+          else fresh.notes = old.notes;
+        }
+        if (old.editedAt) fresh.editedAt = old.editedAt;
+        fresh.defHash = cur;
+        fresh.defNotes = def.notes || '';
+        state.days[idx] = fresh;
+        changed = true;
+      });
+
+      INITIAL_PACKING.forEach(def => {
+        const cur = hashOf([def.cat, def.name, def.shared]);
+        const existing = asArr(state.packing).find(i => i.id === def.id);
+        if (existing) {
+          const base = existing.defHash ?? prev?.packing?.[def.id];
+          if (base !== undefined && base !== cur) {
+            Object.assign(existing, { cat: def.cat, name: def.name, shared: def.shared });
+            changed = true;
+          }
+          if (existing.defHash !== cur) { existing.defHash = cur; changed = true; }
+        } else if (!deleted.includes(def.id) && prev && !(prev.packing && def.id in prev.packing)) {
+          state.packing.push({ ...clone(def), defHash: cur });
+          changed = true;
+        }
+      });
+
+      INITIAL_BOOKINGS.forEach(def => {
+        const cur = hashOf(def);
+        const existing = asArr(state.bookings).find(b => b.id === def.id);
+        if (existing) {
+          const base = existing.defHash ?? prev?.bookings?.[def.id];
+          if (base !== undefined && base !== cur) {
+            const prevConf = existing.defConf ?? (prev?.bookingConfirmed ? prev.bookingConfirmed[def.id] : undefined);
+            const userChangedStatus = prevConf === undefined ? (!!existing.confirmed && !def.confirmed) : !!existing.confirmed !== prevConf;
+            const keep = {};
+            ['phone', 'email', 'website'].forEach(k => { if (existing[k]) keep[k] = existing[k]; });
+            if (userChangedStatus) Object.assign(keep, { confirmed: existing.confirmed, ref: existing.ref, notes: existing.notes, cancelBy: existing.cancelBy, terms: existing.terms });
+            // Zelf ingevuld reserveringsnummer of annuleringsdatum nooit overschrijven.
+            if (existing.ref && !/^nog /i.test(existing.ref) && existing.ref !== def.ref) keep.ref = existing.ref;
+            if (existing.cancelBy) keep.cancelBy = existing.cancelBy;
+            const editedAt = existing.editedAt;
+            Object.keys(existing).forEach(k => { if (!(k in def) && !['phone', 'email', 'website', 'cancelBy', 'terms', 'editedAt'].includes(k)) delete existing[k]; });
+            Object.assign(existing, clone(def), keep);
+            if (editedAt) existing.editedAt = editedAt;
+            changed = true;
+          }
+          if (existing.defHash !== cur || existing.defConf !== !!def.confirmed) { existing.defHash = cur; existing.defConf = !!def.confirmed; changed = true; }
+        } else if (!deleted.includes(def.id) && prev && !(prev.bookings && def.id in prev.bookings)) {
+          state.bookings.push({ ...clone(def), defHash: cur, defConf: !!def.confirmed });
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    // De standaardversie van vóór de laatste update op dit toestel; gebruikt voor onderdelen van
+    // reisgenoten die nog met een oudere app-versie werken (zonder defHash).
+    let lastPrevDefaults = null;
+
     function syncDefaults() {
       let prev = null;
       try { prev = JSON.parse(localStorage.getItem(DEFAULTS_SIG_KEY) || 'null'); } catch (e) {}
-      const next = { days: {}, dayNotes: {}, packing: {}, bookings: {} };
+      lastPrevDefaults = prev;
+      const next = { days: {}, dayNotes: {}, packing: {}, bookings: {}, bookingConfirmed: {} };
       INITIAL_DAYS.forEach(def => { next.days[def.day] = hashOf(def); next.dayNotes[def.day] = def.notes || ''; });
       INITIAL_PACKING.forEach(def => { next.packing[def.id] = hashOf([def.cat, def.name, def.shared]); });
-      INITIAL_BOOKINGS.forEach(def => { next.bookings[def.id] = hashOf(def); });
-      next.bookingConfirmed = {};
-      INITIAL_BOOKINGS.forEach(def => { next.bookingConfirmed[def.id] = !!def.confirmed; });
-
-      let changed = false;
-      if (prev) {
-        const now = Date.now();
-        const deleted = asArr(appState.deletedIds);
-        const clone = (o) => JSON.parse(JSON.stringify(o));
-
-        INITIAL_DAYS.forEach(def => {
-          if (prev.days?.[def.day] === next.days[def.day]) return;
-          const idx = appState.days.findIndex(d => d.day === def.day);
-          if (idx === -1) return;
-          const old = appState.days[idx];
-          const fresh = clone(def);
-          if (old.status === 'Bevestigd' && fresh.status !== 'Bevestigd') {
-            fresh.status = old.status;
-            fresh.accommodation = old.accommodation;
-            fresh.mapsQuery = old.mapsQuery;
-          }
-          const oldDefaultNotes = prev.dayNotes?.[def.day];
-          if (typeof old.notes === 'string' && old.notes !== oldDefaultNotes) {
-            if (typeof oldDefaultNotes === 'string' && oldDefaultNotes && old.notes.startsWith(oldDefaultNotes)) fresh.notes += old.notes.slice(oldDefaultNotes.length);
-            else fresh.notes = old.notes;
-          }
-          fresh.editedAt = now;
-          appState.days[idx] = fresh;
-          changed = true;
-        });
-
-        INITIAL_PACKING.forEach(def => {
-          if (prev.packing?.[def.id] === next.packing[def.id]) return;
-          const existing = appState.packing.find(i => i.id === def.id);
-          if (existing) {
-            Object.assign(existing, { cat: def.cat, name: def.name, shared: def.shared, editedAt: now });
-            changed = true;
-          } else if (!deleted.includes(def.id)) {
-            appState.packing.push({ ...clone(def), editedAt: now });
-            changed = true;
-          }
-        });
-
-        INITIAL_BOOKINGS.forEach(def => {
-          if (prev.bookings?.[def.id] === next.bookings[def.id]) return;
-          const existing = appState.bookings.find(b => b.id === def.id);
-          if (existing) {
-            const prevConf = prev.bookingConfirmed ? prev.bookingConfirmed[def.id] : undefined;
-            const userChangedStatus = prevConf === undefined ? (!!existing.confirmed && !def.confirmed) : !!existing.confirmed !== prevConf;
-            const keepContact = {};
-            ['phone', 'email', 'website'].forEach(k => { if (existing[k]) keepContact[k] = existing[k]; });
-            Object.assign(existing, clone(def), userChangedStatus ? { confirmed: existing.confirmed, ref: existing.ref, notes: existing.notes, cancelBy: existing.cancelBy, terms: existing.terms } : {}, keepContact, { editedAt: now });
-            changed = true;
-          } else if (!deleted.includes(def.id)) {
-            appState.bookings.push({ ...clone(def), editedAt: now });
-            changed = true;
-          }
-        });
-        if (changed) appState.updatedAt = now;
-      }
+      INITIAL_BOOKINGS.forEach(def => { next.bookings[def.id] = hashOf(def); next.bookingConfirmed[def.id] = !!def.confirmed; });
+      const changed = applyDefaults(appState, prev);
+      if (changed) appState.updatedAt = Date.now();
       try { localStorage.setItem(DEFAULTS_SIG_KEY, JSON.stringify(next)); } catch (e) {}
       return changed;
     }
+
 
     // =========================================================================
     // 2. STATE MANAGEMENT & LOCAL STORAGE + CLOUD SYNC
@@ -1866,6 +1898,7 @@
       return 'NZ-' + s.match(/.{6}/g).join('-');
     }
     const syncConfig = () => (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : FIREBASE_CONFIG);
+    const isStandaloneApp = () => { try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
     const inviteLink = (code) => `${location.origin}${location.pathname}#groep=${code}`;
 
     let syncStatus = 'off';     // off | nogroup | connecting | live | error
@@ -1936,18 +1969,21 @@
         // Eigen, nog niet bevestigde schrijfactie: niets te doen.
         if (snap.metadata && snap.metadata.hasPendingWrites) { updateSyncIndicator(); return; }
         // Altijd samenvoegen (per onderdeel wint de laatste wijziging); dat is veilig om vaker te doen.
-        const { merged, localHasExtra } = mergeStates(appState, snap.data());
+        const remote = snap.data();
+        const { merged, localHasExtra } = mergeStates(appState, remote);
         const before = JSON.stringify(syncComparable(appState));
         isRemoteUpdating = true;
         appState = { ...merged, groupCode: appState.groupCode };
         migrateState();
+        applyDefaults(appState, lastPrevDefaults);
+        const differsFromRemote = JSON.stringify(syncComparable(appState)) !== JSON.stringify(syncComparable(remote));
         takeEditSnapshot();
-        if (localHasExtra) appState.updatedAt = Date.now();
+        if (localHasExtra || differsFromRemote) appState.updatedAt = Date.now();
         saveLocalState();
         if (JSON.stringify(syncComparable(appState)) !== before) renderAllViews();
         isRemoteUpdating = false;
         // Had deze telefoon iets wat de groep nog niet had? Stuur de samengevoegde stand terug.
-        if (localHasExtra) scheduleCloudWrite(0);
+        if (localHasExtra || differsFromRemote) scheduleCloudWrite(0);
         updateSyncIndicator();
       }, (err) => {
         syncStatus = 'error';
@@ -2012,6 +2048,7 @@
         el.innerHTML = `
           <p class="text-sm text-slate-700">Nog niet gekoppeld. <strong>Eén</strong> van jullie start de reisgroep en stuurt de uitnodigingslink naar de anderen.</p>
           <button onclick="startNewTripGroup()" class="w-full bg-[#0f3d5e] text-white text-sm font-extrabold py-3 rounded-xl">➕ Start onze reisgroep</button>
+          ${isStandaloneApp() ? `<div class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-2">Je gebruikt de app vanaf je beginscherm. Een link uit WhatsApp opent in de browser, niet hier. Kopieer de uitnodigingslink daarom en plak hem hieronder.</div>` : ''}
           <div class="text-xs text-slate-600">Al een uitnodiging gekregen? Open de link, of plak hem hier:</div>
           <div class="flex gap-2">
             <input id="join-link-input" type="text" placeholder="Plak de uitnodigingslink..." class="flex-1 min-w-0 bg-slate-100 rounded-xl px-3 py-2 text-xs" />
@@ -4277,6 +4314,7 @@ ${text}`;
           const { merged } = mergeStates(appState, { ...parsed, dataVersion: parsed.dataVersion || 1 });
           appState = { ...merged, groupCode: appState.groupCode };
           migrateState();
+          applyDefaults(appState, lastPrevDefaults);
           takeEditSnapshot();
           const added = [...idsOf(appState)].filter(id => !before.has(id)).length;
           persistState(added > 0 ? `Samengevoegd: ${added} nieuwe regel(s) toegevoegd, wijzigingen bijgewerkt.` : 'Samengevoegd: wijzigingen bijgewerkt.');
