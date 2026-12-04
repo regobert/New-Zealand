@@ -1495,7 +1495,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-04 17:19';
+    const APP_VERSION = '2026-12-04 17:44';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -1624,9 +1624,47 @@
         const sig = itemSig(x);
         if (editSnapshot[k] !== sig) {
           x.editedAt = now;
-          editSnapshot[k] = sig;
+          // Status van een boeking zelf veranderd (geboekt <-> nog boeken): apart vastleggen.
+          if (key === 'bookings') {
+            let before = null;
+            try { before = editSnapshot[k] ? JSON.parse(editSnapshot[k]) : null; } catch (e) {}
+            if (!before || !!before.confirmed !== !!x.confirmed) x.statusAt = now;
+          }
+          editSnapshot[k] = itemSig(x);
         }
       }));
+    }
+
+    // Een boeking samenvoegen veld voor veld, zodat een bevestiging of ingevuld nummer nooit
+    // verloren gaat door een oudere of automatisch bijgewerkte versie op een ander toestel.
+    const isRealValue = (v) => typeof v === 'string' && v.trim() !== '' && !/^nog /i.test(v.trim());
+    function mergeBooking(win, other) {
+      const res = { ...win };
+      const sa = win.statusAt || 0, sb = other.statusAt || 0;
+      let src;
+      if (sa || sb) src = sa >= sb ? win : other;                  // laatste bewuste statuswijziging telt
+      else src = (other.confirmed && !win.confirmed) ? other : win; // zonder die info: "geboekt" blijft staan
+      res.confirmed = src.confirmed;
+      if (sa || sb) res.statusAt = Math.max(sa, sb);
+      ['ref', 'cancelBy', 'terms', 'phone', 'email', 'website'].forEach(k => {
+        if (!isRealValue(res[k]) && isRealValue(other[k])) res[k] = other[k];
+      });
+      return res;
+    }
+
+    // Laat de status van de dagen overeenkomen met de geboekte overnachtingen.
+    function reconcileDayStatus(state) {
+      let changed = false;
+      const defaultIds = new Set(INITIAL_BOOKINGS.map(b => b.id));
+      asArr(state.bookings).forEach(b => {
+        if (!b.confirmed || !isStayType(b.type) || (defaultIds.has(b.id) && b.defConf === true)) return;
+        asArr(state.days).forEach(d => {
+          if (d.day < b.dayStart || d.day > b.dayEnd) return;
+          if (d.status === 'Nog boeken') { d.status = 'Bevestigd'; changed = true; }
+          if (!String(d.accommodation || '').includes(b.title)) { d.accommodation = `${b.title} (${b.type})`; changed = true; }
+        });
+      });
+      return changed;
     }
 
     function mergeStates(local, remote) {
@@ -1645,7 +1683,9 @@
         const aIds = new Set(a.map(idOf));
         const picked = a.map(x => {
           const other = bMap.get(idOf(x));
-          return other && (other.editedAt || 0) > (x.editedAt || 0) ? other : x;
+          const win = other && (other.editedAt || 0) > (x.editedAt || 0) ? other : x;
+          if (key === 'bookings' && other) return mergeBooking(win, win === x ? other : x);
+          return win;
         });
         return [...b.filter(x => !aIds.has(idOf(x))), ...picked].filter(x => !deleted.includes(idOf(x)));
       };
@@ -1680,6 +1720,9 @@
     // op elk toestel en na elke synchronisatie opnieuw draaien: het verandert alleen wat verouderd is,
     // laat eigen invoer staan en verandert het wijzigingstijdstip (editedAt) niet. Daardoor wint een
     // echte wijziging van een reisgenoot altijd van een app-update.
+    // Een onderdeel dat al door een nieuwere app-versie is bijgewerkt, laten we met rust.
+    const newerThanMe = (item) => typeof item.defVer === 'string' && item.defVer > APP_VERSION;
+
     function applyDefaults(state, prev) {
       let changed = false;
       const deleted = asArr(state.deletedIds);
@@ -1691,8 +1734,9 @@
         const old = state.days[idx];
         const cur = hashOf(def);
         const base = old.defHash ?? prev?.days?.[def.day];
+        if (newerThanMe(old)) return;   // komt van een nieuwere app-versie: niet terugzetten
         if (base === cur || base === undefined) {
-          if (old.defHash !== cur || old.defNotes !== (def.notes || '')) { old.defHash = cur; old.defNotes = def.notes || ''; changed = true; }
+          if (old.defHash !== cur || old.defNotes !== (def.notes || '') || old.defVer !== APP_VERSION) { old.defHash = cur; old.defNotes = def.notes || ''; old.defVer = APP_VERSION; changed = true; }
           return;
         }
         const fresh = clone(def);
@@ -1709,6 +1753,7 @@
         if (old.editedAt) fresh.editedAt = old.editedAt;
         fresh.defHash = cur;
         fresh.defNotes = def.notes || '';
+        fresh.defVer = APP_VERSION;
         state.days[idx] = fresh;
         changed = true;
       });
@@ -1716,13 +1761,14 @@
       INITIAL_PACKING.forEach(def => {
         const cur = hashOf([def.cat, def.name, def.shared]);
         const existing = asArr(state.packing).find(i => i.id === def.id);
+        if (existing && newerThanMe(existing)) return;
         if (existing) {
           const base = existing.defHash ?? prev?.packing?.[def.id];
           if (base !== undefined && base !== cur) {
             Object.assign(existing, { cat: def.cat, name: def.name, shared: def.shared });
             changed = true;
           }
-          if (existing.defHash !== cur) { existing.defHash = cur; changed = true; }
+          if (existing.defHash !== cur || existing.defVer !== APP_VERSION) { existing.defHash = cur; existing.defVer = APP_VERSION; changed = true; }
         } else if (!deleted.includes(def.id) && prev && !(prev.packing && def.id in prev.packing)) {
           state.packing.push({ ...clone(def), defHash: cur });
           changed = true;
@@ -1732,6 +1778,7 @@
       INITIAL_BOOKINGS.forEach(def => {
         const cur = hashOf(def);
         const existing = asArr(state.bookings).find(b => b.id === def.id);
+        if (existing && newerThanMe(existing)) return;
         if (existing) {
           const base = existing.defHash ?? prev?.bookings?.[def.id];
           if (base !== undefined && base !== cur) {
@@ -1749,7 +1796,7 @@
             if (editedAt) existing.editedAt = editedAt;
             changed = true;
           }
-          if (existing.defHash !== cur || existing.defConf !== !!def.confirmed) { existing.defHash = cur; existing.defConf = !!def.confirmed; changed = true; }
+          if (existing.defHash !== cur || existing.defConf !== !!def.confirmed || existing.defVer !== APP_VERSION) { existing.defHash = cur; existing.defConf = !!def.confirmed; existing.defVer = APP_VERSION; changed = true; }
         } else if (!deleted.includes(def.id) && prev && !(prev.bookings && def.id in prev.bookings)) {
           state.bookings.push({ ...clone(def), defHash: cur, defConf: !!def.confirmed });
           changed = true;
@@ -1816,6 +1863,7 @@
           }
         }
         if (syncDefaults()) saveLocalState();
+        if (reconcileDayStatus(appState)) saveLocalState();
         // Standaardnamen "Reiziger 1/3" vervangen; zelf gekozen namen blijven staan.
         if (Array.isArray(appState.travelers)) {
           const fixed = appState.travelers.map((n, i) => (n === 'Reiziger ' + (i + 1) ? ['Regobert', 'Pauline', 'Ruben'][i] : n));
@@ -2031,14 +2079,17 @@
         delete appState.devices;
         migrateState();
         applyDefaults(appState, lastPrevDefaults);
+        reconcileDayStatus(appState);
         const differsFromRemote = JSON.stringify(syncComparable(appState)) !== JSON.stringify(syncComparable(remote));
         takeEditSnapshot();
-        if (localHasExtra || differsFromRemote) appState.updatedAt = Date.now();
+        if (localHasExtra) appState.updatedAt = Date.now();
         saveLocalState();
         if (JSON.stringify(syncComparable(appState)) !== before) renderAllViews();
         isRemoteUpdating = false;
         // Had deze telefoon iets wat de groep nog niet had? Stuur de samengevoegde stand terug.
-        if (localHasExtra || differsFromRemote) scheduleCloudWrite(0);
+        // (Alleen bijgewerkte standaardteksten zijn geen reden om te schrijven: elk toestel doet dat zelf.)
+        if (localHasExtra) scheduleCloudWrite(0);
+        void differsFromRemote;
         updateSyncIndicator();
       }, (err) => {
         syncStatus = 'error';
@@ -4443,6 +4494,7 @@ ${text}`;
           appState = { ...merged, groupCode: appState.groupCode };
           migrateState();
           applyDefaults(appState, lastPrevDefaults);
+          reconcileDayStatus(appState);
           takeEditSnapshot();
           const added = [...idsOf(appState)].filter(id => !before.has(id)).length;
           persistState(added > 0 ? `Samengevoegd: ${added} nieuwe regel(s) toegevoegd, wijzigingen bijgewerkt.` : 'Samengevoegd: wijzigingen bijgewerkt.');
