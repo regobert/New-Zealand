@@ -1495,7 +1495,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-04 17:44';
+    const APP_VERSION = '2026-12-05 16:09';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -1652,9 +1652,39 @@
       return res;
     }
 
+    // Reserveringsplekken uit de app (bijv. "Camping Wanaka: Glendhu Bay of holiday park") die al
+    // ingevuld zijn door een eigen geboekte boeking voor dezelfde dagen, worden opgeruimd.
+    function resolvePlaceholders(state) {
+      let changed = false;
+      const placeholderIds = new Set(INITIAL_BOOKINGS.filter(d => !d.confirmed).map(d => d.id));
+      // Vluchten en huurauto lopen over de hele reis en vullen nooit een plek in.
+      const kind = (t) => (t === RESTAURANT_TYPE ? 'restaurant' : (t === 'Vluchten' || t === 'Huurauto / Vervoer') ? 'transport' : isStayType(t) ? 'stay' : 'excursion');
+      const confirmed = asArr(state.bookings).filter(b => b.confirmed);
+      const covered = (ph) => {
+        if (kind(ph.type) === 'transport') return null;
+        const others = confirmed.filter(c => c.id !== ph.id && kind(c.type) === kind(ph.type) && kind(c.type) !== 'transport');
+        if (kind(ph.type) === 'stay') {
+          for (let d = ph.dayStart; d <= ph.dayEnd; d++) if (!others.some(c => d >= c.dayStart && d <= c.dayEnd)) return null;
+          return others.find(c => ph.dayStart >= c.dayStart && ph.dayStart <= c.dayEnd);
+        }
+        return others.find(c => ph.dayStart >= c.dayStart && ph.dayStart <= c.dayEnd) || null;
+      };
+      const remove = [];
+      asArr(state.bookings).forEach(b => {
+        if (b.confirmed || !placeholderIds.has(b.id) || (b.statusAt && b.statusAt > 0 && b.keepOpen)) return;
+        if (covered(b)) remove.push(b.id);
+      });
+      if (remove.length) {
+        state.bookings = state.bookings.filter(b => !remove.includes(b.id));
+        state.deletedIds = [...new Set([...asArr(state.deletedIds), ...remove])];
+        changed = true;
+      }
+      return changed;
+    }
+
     // Laat de status van de dagen overeenkomen met de geboekte overnachtingen.
     function reconcileDayStatus(state) {
-      let changed = false;
+      let changed = resolvePlaceholders(state);
       const defaultIds = new Set(INITIAL_BOOKINGS.map(b => b.id));
       asArr(state.bookings).forEach(b => {
         if (!b.confirmed || !isStayType(b.type) || (defaultIds.has(b.id) && b.defConf === true)) return;
@@ -3734,6 +3764,9 @@ ${text}`;
         appState.bookings.unshift({ id: 'bk-' + Date.now(), title, type, ref, dayStart, dayEnd, address, notes, confirmed, cancelBy, terms, phone, email, website });
       }
       document.getElementById('imp-edit-id').value = '';
+      const removedPlaceholders = asArr(appState.bookings).map(b => b.id);
+      resolvePlaceholders(appState);
+      const nowGone = removedPlaceholders.filter(id => !appState.bookings.some(b => b.id === id));
 
       // Geboekte overnachting weer op "nog boeken" gezet: de dagen ook.
       if (existing && wasConfirmed && !confirmed && isStayType(type)) {
@@ -3754,7 +3787,7 @@ ${text}`;
 
       document.getElementById('parsed-booking-preview').classList.add('hidden');
       document.getElementById('mail-import-input').value = '';
-      persistState(existing ? `Boeking "${title}" bijgewerkt.` : `Boeking "${title}" opgeslagen & gekoppeld aan Dag ${dayStart}–${dayEnd}!`);
+      persistState(existing ? `Boeking "${title}" bijgewerkt.` : `Boeking "${title}" opgeslagen & gekoppeld aan Dag ${dayStart}–${dayEnd}!${nowGone.length ? ' De reserveringsplek voor deze dagen is opgeruimd.' : ''}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
