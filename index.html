@@ -356,6 +356,7 @@
                 <option value="Huurauto / Vervoer">Huurauto / Vervoer</option>
                 <option value="Excursie / Watertaxi">Excursie / Watertaxi</option>
                 <option value="Restaurant / Diner">Restaurant / Diner</option>
+                <option value="Transithotel">Transithotel (overstap)</option>
               </select>
             </div>
             <div>
@@ -876,7 +877,7 @@
         travel: [
           { when: 'zo 20 dec 21:40', what: 'Vertrek Amsterdam Schiphol (CZ308)' },
           { when: 'ma 21 dec 16:00', what: 'Aankomst Guangzhou Baiyun, terminal 2' },
-          { when: 'ma 21 dec 16:00 – 00:50', what: '⏳ 8 u 50 wachten in Guangzhou (transithotel mogelijk, zie notities)' },
+          { when: 'ma 21 dec 16:00 – 00:50', what: '⏳ 8 u 50 in Guangzhou: transithotel Southern Airlines Pearl Hotel (geboekt, gratis)' },
           { when: 'di 22 dec 00:50', what: 'Vertrek Guangzhou (CZ617)' },
           { when: 'di 22 dec 17:20', what: 'Aankomst Christchurch' }
         ],
@@ -885,7 +886,7 @@
         accommodation: 'The Bealey Quarter (Ref: 5995014854)',
         status: 'Bevestigd',
         weatherAlt: 'Boodschappen doen bij Pak’nSave Moorhouse Ave & rustig acclimatiseren.',
-        notes: 'Wachttijd Guangzhou (heen): vraag China Southern naar het gratis transithotel (beide vluchten op hetzelfde ticket), of boek een hotel bij terminal 2, of een kamer bij Aerotel in de transitzone (geen paspoortcontrole). Nederlanders mogen tot en met 31-12-2026 zonder visum China in. Vraag op Schiphol of de koffers doorgelabeld worden naar Christchurch. • Booking.com #5995014854 • 263 Bealey Avenue, Edgeware, Christchurch • Late check-in 20:00–21:00 goedgekeurd.',
+        notes: 'Guangzhou (heen): transithotel geboekt voor Regobert en Pauline (zie de reservering). Ruben staat er niet op: apart regelen, of Aerotel in de transitzone. Nederlanders mogen tot en met 31-12-2026 zonder visum China in. Vraag op Schiphol of de koffers doorgelabeld worden naar Christchurch. • Booking.com #5995014854 • 263 Bealey Avenue, Edgeware, Christchurch • Late check-in 20:00–21:00 goedgekeurd.',
         lat: -43.5215, lng: 172.6433, mapsQuery: '263 Bealey Avenue, Edgeware, Christchurch 8013, New Zealand'
       },
       {
@@ -1221,7 +1222,7 @@
         travel: [
           { when: 'zo 17 jan 22:30', what: 'Vertrek Christchurch (CZ618)' },
           { when: 'ma 18 jan 05:10', what: 'Aankomst Guangzhou Baiyun, terminal 2' },
-          { when: 'ma 18 jan 05:10 – 13:40', what: '⏳ 8 u 30 wachten in Guangzhou (transithotel mogelijk, zie notities)' },
+          { when: 'ma 18 jan 05:10 – 13:40', what: '⏳ 8 u 30 in Guangzhou: transithotel Southern Airlines Pearl Hotel (geboekt, gratis)' },
           { when: 'ma 18 jan 13:40', what: 'Vertrek Guangzhou (CZ307)' },
           { when: 'ma 18 jan 19:10', what: 'Aankomst Amsterdam Schiphol' }
         ],
@@ -1230,7 +1231,7 @@
         accommodation: 'Nachtvlucht CZ618 naar Guangzhou',
         status: 'Bevestigd',
         weatherAlt: 'Riverside Market in Christchurch voor een overdekte laatste lunch.',
-        notes: 'Wachttijd Guangzhou (terug): ’s ochtends, dus een hotel alleen als je de nacht ervoor boekt of een dagkamer regelt; anders Aerotel in de transitzone of het gratis transithotel van China Southern. De visumvrijstelling voor Nederlanders loopt tot 31-12-2026; controleer vóór vertrek wat op 18 januari geldt, of blijf in de transitzone. • GO Rentals ref 738216766: auto inleveren om 18:00u. Laat gasblikjes achter op de laatste camping (verboden in vliegtuig).',
+        notes: 'Guangzhou (terug): transithotel geboekt voor Regobert en Pauline (zie de reservering). Ruben staat er niet op. De visumvrijstelling voor Nederlanders loopt tot 31-12-2026: controleer vóór vertrek of je op 18 januari China in mag voor het hotel (visumvrije transitregeling); anders in de transitzone blijven. • GO Rentals ref 738216766: auto inleveren om 18:00u. Laat gasblikjes achter op de laatste camping (verboden in vliegtuig).',
         lat: -43.4894, lng: 172.5322, mapsQuery: '155 Orchard Road, Christchurch Airport, New Zealand'
       }
     ];
@@ -1320,6 +1321,30 @@
         url: 'https://www.whalewatch.co.nz/',
         website: 'https://www.whalewatch.co.nz/',
         defaultCancelBy: '2026-12-22',
+        confirmed: true
+      },
+      {
+        id: 'bk-13',
+        title: 'Transithotel Guangzhou (heen): Southern Airlines Pearl Hotel',
+        type: 'Transithotel',
+        ref: 'GO2612100160044',
+        dayStart: 1,
+        dayEnd: 1,
+        address: 'Southern Airlines Pearl Hotel (North District), No. 9 Airport Avenue, Baiyun International Airport, Huadu District, Guangzhou',
+        notes: 'Ma 21 dec, overstap 16:00–00:50. Gratis via China Southern, voor Regobert en Pauline (Ruben staat niet op deze boeking). Na aankomst eerst door de paspoortcontrole, dan naar de balie “Transfer accommodation” van China Southern in terminal 2; zij regelen inchecken en vervoer naar het hotel (ca. 2,5–4 km). Neem de incheckcode mee (staat in de bevestiging in Google Drive). Uiterlijk 22:30 terug op het vliegveld.',
+        website: 'https://drive.google.com/file/d/1-9QYQVZdHkTUbbl3OQU0TqyldLb0-LyE/view',
+        confirmed: true
+      },
+      {
+        id: 'bk-14',
+        title: 'Transithotel Guangzhou (terug): Southern Airlines Pearl Hotel',
+        type: 'Transithotel',
+        ref: 'GO2612100160324',
+        dayStart: 27,
+        dayEnd: 27,
+        address: 'Southern Airlines Pearl Hotel (North District), No. 9 Airport Avenue, Baiyun International Airport, Huadu District, Guangzhou',
+        notes: 'Ma 18 jan, overstap 05:10–13:40. Gratis via China Southern, voor Regobert en Pauline (Ruben staat niet op deze boeking). Na aankomst eerst door de paspoortcontrole (controleer vooraf de visumregels: de visumvrijstelling loopt tot 31-12-2026), dan naar de balie “Transfer accommodation” van China Southern in terminal 2. Neem de incheckcode mee (staat in de bevestiging in Google Drive). Uiterlijk 11:30 terug op het vliegveld.',
+        website: 'https://drive.google.com/file/d/13DgbJObRTYDxWm48_4A-s4HDUdHASXDz/view',
         confirmed: true
       },
       {
@@ -1509,7 +1534,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-08 09:36';
+    const APP_VERSION = '2026-12-10 17:31';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -1672,7 +1697,7 @@
       let changed = false;
       const placeholderIds = new Set(INITIAL_BOOKINGS.filter(d => !d.confirmed).map(d => d.id));
       // Vluchten en huurauto lopen over de hele reis en vullen nooit een plek in.
-      const kind = (t) => (t === RESTAURANT_TYPE ? 'restaurant' : (t === 'Vluchten' || t === 'Huurauto / Vervoer') ? 'transport' : isStayType(t) ? 'stay' : 'excursion');
+      const kind = (t) => (t === RESTAURANT_TYPE ? 'restaurant' : (t === 'Vluchten' || t === 'Huurauto / Vervoer' || t === 'Transithotel') ? 'transport' : isStayType(t) ? 'stay' : 'excursion');
       const confirmed = asArr(state.bookings).filter(b => b.confirmed);
       const covered = (ph) => {
         if (kind(ph.type) === 'transport') return null;
@@ -2442,7 +2467,7 @@
     }
 
     const RESTAURANT_TYPE = 'Restaurant / Diner';
-    const isStayType = (t) => !['Huurauto / Vervoer', 'Excursie / Watertaxi', 'Vluchten', RESTAURANT_TYPE].includes(t);
+    const isStayType = (t) => !['Huurauto / Vervoer', 'Excursie / Watertaxi', 'Vluchten', 'Transithotel', RESTAURANT_TYPE].includes(t);
 
     function getUrgentItems() {
       const items = [];
@@ -2916,7 +2941,7 @@
                 ${dayExtras.map(bk => `
                   <div role="button" tabindex="0" onclick="openBookingSheet('${esc(bk.id)}')" onkeydown="if(event.key==='Enter')openBookingSheet('${esc(bk.id)}')"
                     class="flex items-center gap-2.5 bg-white hover:bg-slate-50 border ${bk.confirmed ? 'border-slate-200' : 'border-rose-200'} rounded-xl px-3 py-2 cursor-pointer">
-                    <span class="text-lg leading-none" aria-hidden="true">${bk.type === RESTAURANT_TYPE ? '🍽️' : '🚤'}</span>
+                    <span class="text-lg leading-none" aria-hidden="true">${bk.type === RESTAURANT_TYPE ? '🍽️' : bk.type === 'Transithotel' ? '🛏️' : '🚤'}</span>
                     <div class="min-w-0 flex-1">
                       <div class="text-sm font-bold text-slate-900 truncate">${esc(bk.title)}</div>
                       <div class="text-xs ${bk.confirmed ? 'text-slate-500' : 'text-rose-700 font-bold'} truncate">${bk.confirmed ? esc(bk.notes || ('Ref: ' + bk.ref)) : 'Nog reserveren'}</div>
