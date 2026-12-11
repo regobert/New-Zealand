@@ -1534,7 +1534,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-10 18:02';
+    const APP_VERSION = '2026-12-11 19:03';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -3982,7 +3982,9 @@ ${text}`;
       document.getElementById('bookings-count-label').textContent = `${confirmedCount}/${appState.bookings.length} bevestigd`;
 
       const q = normTxt(document.getElementById('booking-search')?.value || '').trim();
-      const shown = q ? appState.bookings.filter(bk => normTxt([bk.title, bk.ref, bk.type, bk.address, bk.notes, bk.phone, bk.email, bk.website, 'dag ' + bk.dayStart].join(' ')).includes(q)) : appState.bookings;
+      const typeRank = t => t === 'Vluchten' ? 0 : t === 'Transithotel' ? 1 : /huurauto|vervoer/i.test(t || '') ? 2 : isStayType(t) ? 4 : 3;
+      const ordered = [...appState.bookings].sort((a, b) => (+a.dayStart || 99) - (+b.dayStart || 99) || typeRank(a.type) - typeRank(b.type) || (+a.dayEnd || 99) - (+b.dayEnd || 99) || String(a.title || '').localeCompare(String(b.title || ''), 'nl'));
+      const shown = q ? ordered.filter(bk => normTxt([bk.title, bk.ref, bk.type, bk.address, bk.notes, bk.phone, bk.email, bk.website, 'dag ' + bk.dayStart].join(' ')).includes(q)) : ordered;
       bkContainer.innerHTML = (shown.length === 0 ? `<p class="text-xs text-slate-500 px-1">Geen boekingen gevonden voor “${esc(q)}”.</p>` : '') + shown.map(bookingCardHtml).join('');
       refreshBookingSheet();
 
