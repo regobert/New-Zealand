@@ -875,6 +875,7 @@
         driveTime: '0,5 uur',
         hike: 'Aankomst vlucht CZ617 om 17:20u. Om 20:00u Toyota RAV4 AWD ophalen bij GO Rentals (deur 2, roze shuttlebus), daarna direct inchecken bij The Bealey Quarter (late check-in 20:00–21:00u; bel bij vertraging).',
         travel: [
+          { when: 'za 19 dec vanaf 14:00', what: '📲 Online inchecken + stoelen kiezen (China Southern-app of csair.com)' },
           { when: 'zo 20 dec 21:40', what: 'Vertrek Amsterdam Schiphol (CZ308)' },
           { when: 'ma 21 dec 16:00', what: 'Aankomst Guangzhou Baiyun, terminal 2' },
           { when: 'ma 21 dec 16:00 – 00:50', what: '⏳ 8 u 50 in Guangzhou: transithotel Southern Airlines Pearl Hotel (geboekt, gratis)' },
@@ -1211,7 +1212,7 @@
         accommodation: 'Geraldine (camping of holiday park, nog kiezen)',
         status: 'Nog boeken',
         weatherAlt: 'Barker’s Foodstore & Eatery in Geraldine & lokale ambachtelijke winkeltjes.',
-        notes: 'Pinguïns: gratis, kijken vanaf Marine Parade aan de zuidkant van Caroline Bay, achter het hek of vanaf de kijkplatforms. Geen flits, warme kleding mee. • Tent goed laten drogen en bagage herpakken voor de vliegreis morgen.',
+        notes: 'Pinguïns: gratis, kijken vanaf Marine Parade aan de zuidkant van Caroline Bay, achter het hek of vanaf de kijkplatforms. Geen flits, warme kleding mee. • Vanaf 14:00 online inchecken voor CZ618 en stoelen kiezen (China Southern-app of csair.com). • Tent goed laten drogen en bagage herpakken voor de vliegreis morgen.',
         lat: -44.0917, lng: 171.2436, mapsQuery: 'Geraldine, Canterbury, New Zealand'
       },
       {
@@ -1220,6 +1221,7 @@
         driveTime: '1,5–2 uur',
         hike: 'Ontspannen rit naar Christchurch, laatste lunch in de stad, bagage inpakken, om 18:00 Toyota RAV4 AWD inleveren bij GO Rentals (155 Orchard Road, CHC). Vlucht CZ618 vertrekt om 22:30u.',
         travel: [
+          { when: 'za 16 jan vanaf 14:00', what: '📲 Online inchecken + stoelen kiezen (China Southern-app of csair.com)' },
           { when: 'zo 17 jan 22:30', what: 'Vertrek Christchurch (CZ618)' },
           { when: 'ma 18 jan 05:10', what: 'Aankomst Guangzhou Baiyun, terminal 2' },
           { when: 'ma 18 jan 05:10 – 13:40', what: '⏳ 8 u 30 in Guangzhou: transithotel Southern Airlines Pearl Hotel (geboekt, gratis)' },
@@ -1534,7 +1536,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-17 19:38';
+    const APP_VERSION = '2026-12-17 19:43';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -2549,6 +2551,35 @@
         </div>`;
     }
 
+    // Herinnering online inchecken: verschijnt 3 dagen vooraf, valt weg na sluiting.
+    const CHECKIN_REMINDERS = [
+      { open: '2026-12-19T14:00:00+01:00', close: '2026-12-20T20:10:00+01:00', flight: 'CZ308 Amsterdam → Guangzhou (+ CZ617 naar Christchurch)', openText: 'za 19 dec vanaf 14:00', dep: 'zo 20 dec 21:40', day: 1 },
+      { open: '2027-01-16T14:00:00+13:00', close: '2027-01-17T21:00:00+13:00', flight: 'CZ618 Christchurch → Guangzhou (+ CZ307 naar Amsterdam)', openText: 'za 16 jan vanaf 14:00 (NZ-tijd)', dep: 'zo 17 jan 22:30', day: 27 }
+    ];
+    function checkinReminderHtml() {
+      const now = Date.now();
+      return CHECKIN_REMINDERS.map(r => {
+        const o = Date.parse(r.open), c = Date.parse(r.close);
+        if (now > c || now < o - 3 * 864e5) return '';
+        const isOpen = now >= o;
+        return `
+          <div class="checkin-reminder w-full text-white rounded-2xl p-3.5 shadow-md" style="background:linear-gradient(90deg,#0f3d5e,#0284c7);display:flex;flex-direction:column;gap:.5rem">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 shrink-0 rounded-xl bg-white/20 flex items-center justify-center text-lg" aria-hidden="true">✈️</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-extrabold">${isOpen ? 'Nu online inchecken + stoelen kiezen' : 'Binnenkort online inchecken'}</span>
+                <span class="block text-xs text-white/90">${esc(r.flight)} · vertrek ${esc(r.dep)}${isOpen ? '' : ` · inchecken kan ${esc(r.openText)}`}</span>
+              </span>
+            </div>
+            <div class="text-xs text-white/90">In de China Southern-app of op csair.com (“Check-in”), met het ticketnummer (784…) of de boekingscode van China Southern en je achternaam. Kies meteen stoelen naast elkaar.</div>
+            <div class="flex gap-2">
+              <a href="https://www.csair.com/en/" target="_blank" rel="noopener" class="flex-1 text-center text-xs font-extrabold bg-white text-[#0f3d5e] rounded-xl py-2">Naar csair.com</a>
+              <button type="button" onclick="goToDay(${r.day})" class="flex-1 text-xs font-extrabold bg-white/20 rounded-xl py-2">Dag ${r.day} bekijken</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     function renderUrgent() {
       const items = getUrgentItems();
       const openNights = appState.days.filter(d => d.status === 'Ter plekke');
@@ -2575,6 +2606,11 @@
               <span class="text-xl font-bold shrink-0" aria-hidden="true">›</span>
             </button>`;
         }
+      }
+
+      if (banner) {
+        const ci = checkinReminderHtml();
+        if (ci) banner.insertAdjacentHTML('afterbegin', `<div style="display:flex;flex-direction:column;gap:.5rem;${banner.innerHTML.trim() ? 'margin-bottom:.75rem' : ''}">${ci}</div>`);
       }
 
       const card = document.getElementById('urgent-card-bookings');
