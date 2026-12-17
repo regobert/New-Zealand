@@ -1030,7 +1030,16 @@
         accommodation: 'Glendhu Bay / Wanaka Holiday Park',
         status: 'Nog boeken',
         weatherAlt: 'Doorrijden richting Wanaka (aan de oostkant van Haast Pass is het vaak direct zonniger!).',
-        notes: 'Uiterlijk 07:00u vertrekken: met stops is dit een dag van 10–11 uur. Tanken in Hokitika of Franz Josef; tussen Fox Glacier en Haast is er 120 km geen tankstation. SENTINEL ROCK: in Franz Josef de Glacier Access Road in tot de parkeerplaats (± 5 km), dan 10 min lopen naar het uitzichtpunt; Peters Pool ligt er vlakbij. OPTIE GLETSJERTOCHT (alleen bij helder weer, vooraf of ’s ochtends bellen; gaat vaak niet door bij bewolking): a) Heliflight met sneeuwlanding Franz Josef, 20–25 min, ± NZ$ 340–395 p.p.; b) Twin Glacier (Franz Josef én Fox), ± 30–35 min, ± NZ$ 440 p.p.; c) Heli-hike Franz Josef Glacier Guides (wandelen op het ijs), ± 4 uur in totaal, ± NZ$ 460 p.p. Optie c past niet op deze rijdag: dan Hokitika Gorge overslaan en heel vroeg vertrekken, of een extra nacht in Franz Josef.',
+        options: {
+          title: 'Optie: gletsjertocht per helikopter',
+          intro: 'Alleen bij helder weer; gaat vaak niet door bij bewolking. Vooraf of ’s ochtends bellen. Prijzen zijn richtprijzen (tarieven tot 30-09-2026), check de actuele prijs.',
+          items: [
+            { name: 'Heliflight met sneeuwlanding Franz Josef', dur: '20–25 min', nzd: [340, 395] },
+            { name: 'Twin Glacier: Franz Josef én Fox, met sneeuwlanding', dur: '30–35 min', nzd: [440] },
+            { name: 'Heli-hike Franz Josef Glacier Guides (wandelen op het ijs)', dur: '± 4 uur totaal', nzd: [460], note: 'Past niet op deze rijdag: Hokitika Gorge overslaan en heel vroeg vertrekken, of een extra nacht in Franz Josef.' }
+          ]
+        },
+        notes: 'Uiterlijk 07:00u vertrekken: met stops is dit een dag van 10–11 uur. Tanken in Hokitika of Franz Josef; tussen Fox Glacier en Haast is er 120 km geen tankstation. SENTINEL ROCK: in Franz Josef de Glacier Access Road in tot de parkeerplaats (± 5 km), dan 10 min lopen naar het uitzichtpunt; Peters Pool ligt er vlakbij. Gletsjertocht per helikopter: zie de opties met prijzen hierboven.',
         lat: -44.7032, lng: 169.1321, mapsQuery: 'Wanaka, New Zealand'
       },
       {
@@ -1537,7 +1546,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2026-12-17 19:46';
+    const APP_VERSION = '2026-12-17 19:48';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
@@ -2954,6 +2963,26 @@
               <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Programma</div>
               <p class="text-sm text-slate-700 leading-relaxed">${esc(d.hike)}</p>
             </div>
+
+            ${d.options && Array.isArray(d.options.items) && d.options.items.length ? (() => {
+              const rate = Number(appState.eurRate) > 0 ? Number(appState.eurRate) : 0.56;
+              const n = (appState.travelers || []).length || 3;
+              const fmt = (arr, k) => arr.map(x => Math.round(x * k)).join('–');
+              return `
+              <div class="trip-options bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-2 text-sm" style="display:flex;flex-direction:column;gap:.5rem">
+                <div class="font-extrabold text-amber-950">🚁 ${esc(d.options.title || 'Optie')}</div>
+                ${d.options.intro ? `<div class="text-xs text-amber-900">${esc(d.options.intro)}</div>` : ''}
+                ${d.options.items.map(o => {
+                  const nzd = Array.isArray(o.nzd) ? o.nzd : [];
+                  return `<div class="bg-white border border-amber-200 rounded-lg px-2.5 py-1.5">
+                    <div class="font-bold text-slate-900">${esc(o.name)}</div>
+                    <div class="text-xs text-slate-600">${esc(o.dur || '')}</div>
+                    ${nzd.length ? `<div class="text-sm"><span class="font-extrabold text-slate-900">NZ$ ${fmt(nzd, 1)} p.p.</span> <span class="text-slate-600">≈ € ${fmt(nzd, rate)} p.p. · ${n} pers. ≈ € ${fmt(nzd, rate * n)}</span></div>` : ''}
+                    ${o.note ? `<div class="text-xs text-amber-900">${esc(o.note)}</div>` : ''}
+                  </div>`;
+                }).join('')}
+              </div>`;
+            })() : ''}
 
             ${Array.isArray(d.travel) && d.travel.length ? `
               <div class="space-y-1.5">
