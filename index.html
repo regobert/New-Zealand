@@ -1080,7 +1080,7 @@
         hikeStats: '1 uur (vlak)',
         base: 'Basis 5: Te Anau (Fiordland)',
         accommodation: 'Tasman Holiday Parks Te Anau',
-        status: 'Nog boeken',
+        status: 'Bevestigd',
         weatherAlt: 'Historisch goudzoekersdorpje Arrowtown & lunch aan Lake Wakatipu.',
         notes: 'Tanken in Queenstown of Te Anau; op de Milford Road zijn geen tankstations. • 💧 Water: op DOC-campings is het kraanwater onbehandeld (bordje “boil water”). Altijd filteren met het waterfilter of minstens 1 minuut koken. Op holiday parks is kraanwater meestal drinkbaar, tenzij er “non-potable” staat. Op Tasman Holiday Parks Te Anau is het kraanwater drinkbaar. • ⛺ Henry Creek (DOC) is geannuleerd; we staan 5 nachten in Te Anau zelf: supermarkt, douches, keuken en wasserette dichtbij.',
         lat: -45.4145, lng: 167.7181, mapsQuery: 'Te Anau, Fiordland, New Zealand'
@@ -1093,7 +1093,7 @@
         hikeStats: '— (fjordcruise + korte stops)',
         base: 'Basis 5: Te Anau',
         accommodation: 'Tasman Holiday Parks Te Anau',
-        status: 'Nog boeken',
+        status: 'Bevestigd',
         weatherAlt: 'Bij regen is Milford Sound juist indrukwekkend door de vele tijdelijke watervallen. Is de Milford Road dicht (lawine- of steenslaggevaar), dan ruilen met dag 18 of 20.',
         notes: '⚠️ Park & Ride (boeking 17307083) staat op ophaalpunt Cascade Creek, dat is alleen voor DOC-kampeerders. Nu Henry Creek geannuleerd is: ophaalpunt wijzigen naar Knobs Flat (online of via parkandride@milfordsoundtourism.nz). Knobs Flat ligt ± 1 uur rijden van Te Anau; vertrek uit Te Anau uiterlijk ± 06:30. • Tank vol in Te Anau: onderweg zijn geen tankstations. Check de dag zelf de wegstatus van de Milford Road (NZTA). Regenjas en warme trui mee voor op het dek.',
         lat: -44.6706, lng: 167.9249, mapsQuery: 'Milford Sound Visitor Terminal, New Zealand'
@@ -1106,7 +1106,7 @@
         hikeStats: '4–5 uur (grotendeels vlak)',
         base: 'Basis 5: Te Anau',
         accommodation: 'Tasman Holiday Parks Te Anau',
-        status: 'Nog boeken',
+        status: 'Bevestigd',
         weatherAlt: 'Deze route ligt beschut onder het bladerdak van het regenwoud — ideaal bij wisselvallig weer.',
         notes: 'Startpunt op 10 minuten rijden ten zuiden van Te Anau.',
         lat: -45.4851, lng: 167.6742, mapsQuery: 'Rainbow Reach Carpark, Te Anau'
@@ -1119,7 +1119,7 @@
         hikeStats: '5–7 uur (+650 m klauteren)',
         base: 'Basis 5: Te Anau / Milford Road',
         accommodation: 'Tasman Holiday Parks Te Anau',
-        status: 'Nog boeken',
+        status: 'Bevestigd',
         weatherAlt: 'Lake Marian Track (3 uur, +400 m) of Mirror Lakes & The Chasm.',
         notes: 'WAARSCHUWING: Alleen lopen bij droge rotsen! Bij regen worden de granietplaten levensgevaarlijk glad. • Vanaf Te Anau ± 1,5 uur rijden naar de Gertrude Valley carpark: vroeg vertrekken.',
         lat: -44.7492, lng: 168.0078, mapsQuery: 'Gertrude Valley Carpark, Milford Road'
@@ -1132,7 +1132,7 @@
         hikeStats: '1–3 uur',
         base: 'Basis 5: Te Anau',
         accommodation: 'Tasman Holiday Parks Te Anau',
-        status: 'Nog boeken',
+        status: 'Bevestigd',
         weatherAlt: 'Te Anau Glowworm Caves (grotboottocht) & Fiordland Cinema.',
         notes: 'Wassen en kampeeruitrusting drogen voor vertrek naar Mount Cook.',
         lat: -45.4145, lng: 167.7181, mapsQuery: 'Te Anau, New Zealand'
@@ -1401,12 +1401,15 @@
         id: 'bk-11',
         title: 'Camping Te Anau: Tasman Holiday Parks Te Anau (5 nachten)',
         type: 'Holiday Park',
-        ref: 'Nog boeken',
+        ref: '6323757926',
         dayStart: 16,
         dayEnd: 20,
-        address: 'Tasman Holiday Parks Te Anau, Te Anau, New Zealand',
-        notes: 'Wo 6 t/m ma 11 januari 2027 (5 nachten), 2 tentjes, 3 personen. DOC Henry Creek (bevestiging 6521374) is op 2 jan geannuleerd: NZ$ 216 terug op de Visa, NZ$ 54 annuleringskosten.',
-        confirmed: false
+        address: 'Tasman Holiday Parks Te Anau, 128 Te Anau Terrace, Te Anau 9600',
+        phone: '+64 21 0231 4755',
+        cancelBy: '2027-01-02',
+        terms: 'Gratis annuleren tot za 2 jan 2027 23:59 (NZ-tijd). Vanaf 3 jan: volledige prijs (NZ$ 801,90). Wijzigen of annuleren via de Booking.com-app.',
+        notes: 'Wo 6 t/m ma 11 januari 2027 (5 nachten), 3 volwassenen, Standard Powered Site met gedeelde badkamer (eigen tent). Geboekt via Booking.com, al betaald: NZ$ 801,90. Inchecken 14:00–20:00, uitchecken uiterlijk 10:00. Neem ID met foto en creditcard mee bij het inchecken. DOC Henry Creek (bevestiging 6521374) is geannuleerd: NZ$ 216 terug op de Visa, NZ$ 54 annuleringskosten.',
+        confirmed: true
       },
       {
         id: 'bk-8',
@@ -1555,7 +1558,7 @@
     // automatisch per onderdeel doorgevoerd (zie syncDefaults). Dit getal hoeft niet meer omhoog.
     const DATA_VERSION = 2;
     // Wordt bij elke nieuwe versie automatisch ingevuld (datum en tijd van het bouwen).
-    const APP_VERSION = '2027-01-01 22:15';
+    const APP_VERSION = '2027-01-02 00:30';
     // Optioneel: eigen Gemini API-sleutel voor het uitlezen van mails en PDF's. Leeg = alleen de ingebouwde lezer.
     const GEMINI_API_KEY = '';
     // Firebase-project voor live sync tussen de telefoons (deze gegevens zijn niet geheim;
